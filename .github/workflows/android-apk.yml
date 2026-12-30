@@ -46,7 +46,9 @@ jobs:
           : "${ANDROID_HOME:?GitHub macOS runner must provide ANDROID_HOME}"
           SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           [ -x "$SDKMANAGER" ] || { echo "::error::Android sdkmanager was not found under ANDROID_HOME"; exit 1; }
+          set +o pipefail
           yes | "$SDKMANAGER" --licenses >/dev/null
+          set -o pipefail
           "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" "ndk;28.2.13676358" "cmake;3.22.1"
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/28.2.13676358" >> "$GITHUB_ENV"
           echo "$ANDROID_HOME/cmake/3.22.1/bin" >> "$GITHUB_PATH"
@@ -85,7 +87,7 @@ jobs:
           if [ -n "$NX_GAMES" ]; then args+=("-PnxGames=$NX_GAMES"); fi
           ./gradlew "${args[@]}" apk
           test -s out/nxnative-android-gameboostertest.apk
-          shasum -a 256 out/nxnative-android-gameboostertest.apk | tee "$RUNNER_TEMP/apk-sha256.txt"
+          shasum -a 256 out/nxnative-android-gameboostertest.apk | tee out/SHA256SUMS.txt
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -93,6 +95,6 @@ jobs:
           name: 3decker-NX-Game-Booster-Test
           path: |
             android/app/out/nxnative-android-gameboostertest.apk
-            ${{ runner.temp }}/apk-sha256.txt
+            android/app/out/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 7
